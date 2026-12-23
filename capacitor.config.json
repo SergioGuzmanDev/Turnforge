@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.sergioguzmandev.turnforge",
+  "appName": "Tira iniciativa",
+  "webDir": "docs",
+  "backgroundColor": "#3a0a1a",
+  "plugins": {
+    "SystemBars": { "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}

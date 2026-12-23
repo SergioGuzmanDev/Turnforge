@@ -1,0 +1,17 @@
+package io.github.sergioguzmandev.turnforge;
+
+import android.os.Bundle;
+import android.view.WindowManager;
+import androidx.activity.EdgeToEdge;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        // El móvil está sobre la mesa durante el combate: que no se apague la pantalla.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+}

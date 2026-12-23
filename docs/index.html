@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tira iniciativa</title>
+<meta name="claude:search" content="Rastreador de iniciativa para combates de rol de mesa (initiative tracker, D&D 5e). Se apuntan jugadores y enemigos con su bono de iniciativa, un botón tira 1d20 más el bono para todos y los ordena de mayor a menor. Después se avanza turno a turno con un cronómetro que vuelve a cero en cada cambio. Pantalla de móvil color vino con un gran dado de veinte caras.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#3a0a1a">
+<style>
+@font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:800;font-display:swap;src:url(fonts/alegreya-sans-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Grenze Gotisch";font-weight:600;font-display:swap;src:url(fonts/grenze-gotisch-latin-600-normal.woff2) format("woff2")}
+/* Vino = mesa, menta = turno de jugador, coral = turno de enemigo. Una sola paleta: se usa de noche y con poca luz. */
+:root{color-scheme:dark;--bg:#3a0a1a;--panel:#521428;--line:#7a3048;--ink:#ffeee6;--soft:#e3b9b6;--pj:#8ff0cf;--en:#ff7a63;--dark:#22050f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;font-variant-numeric:lining-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2{margin:0;line-height:1.05}h1{font:600 34px/1 "Grenze Gotisch",Georgia,serif}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:0 16px;background:var(--panel);font-weight:700;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+ul{list-style:none;margin:0;padding:0}
+header,main,footer{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.in{max-width:1040px;margin:0 auto}
+.main{background:var(--ink);color:var(--dark);font-size:20px;font-weight:800;min-height:60px}
+.ghost{background:none;box-shadow:inset 0 0 0 2px var(--line)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:max(12px,env(safe-area-inset-top,0px));padding-bottom:12px}
+header .in{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+#top{min-height:44px;white-space:nowrap}
+</style>
+<header><div class="in">
+  <h1 id="title">Tira iniciativa</h1>
+  <button id="top" class="ghost" type="button" hidden></button>
+</div></header>
+
+<style>
+#prep .in{display:grid;gap:20px;padding-bottom:24px}
+form{display:grid;gap:12px;background:var(--panel);border-radius:18px;padding:16px;align-self:start}
+form label>span,fieldset legend{display:block;font-size:15px;color:var(--soft);margin-bottom:4px;padding:0}
+input[type=text]{width:100%;height:50px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;font-size:18px}
+.two{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:12px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+.step button{padding:0;font-size:24px;background:var(--line);height:50px}
+.step input{text-align:center;padding:0;font-weight:800}
+fieldset{border:0;margin:0;padding:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;height:50px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
+.seg label{display:grid;place-items:center;font-weight:700;font-size:16px;cursor:pointer;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg label:has(:checked){background:var(--pj);color:var(--dark)}
+.seg label+label:has(:checked){background:var(--en)}
+.seg label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:-3px}
+.acts{display:flex;gap:8px}.acts button{flex:1}#add{background:var(--ink);color:var(--dark)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px}
+h2{font-size:22px;font-weight:800}
+.note{color:var(--soft);margin:0 0 8px;font-size:16px}
+#clear{min-height:44px;padding:0 12px}
+.row{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);min-height:60px}
+.row .who{flex:1;text-align:left;background:none;padding:8px 0;border-radius:6px;min-height:60px;font-size:19px;overflow-wrap:anywhere;line-height:1.2}
+.who small{display:block;font-size:15px;font-weight:500;color:var(--soft)}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;background:var(--pj)}
+.e>.dot{background:var(--en);border-radius:2px;transform:rotate(45deg)}
+.row b{font-size:24px;font-weight:800;font-variant-numeric:lining-nums tabular-nums}
+.x{flex:none;background:none;padding:0;width:44px;color:var(--soft);font-size:26px;font-weight:500}
+@media(min-width:760px){#prep .in{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px}}
+</style>
+<main id="prep"><div class="in">
+  <form id="form" autocomplete="off">
+    <label><span>Nombre</span><input id="name" type="text" maxlength="40" enterkeyhint="done" placeholder="Goblin arquero"></label>
+    <div class="two">
+      <label for="mod"><span>Iniciativa</span><div class="step">
+        <button type="button" data-step="-1" aria-label="Restar uno">−</button>
+        <input id="mod" type="text" inputmode="numeric" value="0" maxlength="3">
+        <button type="button" data-step="1" aria-label="Sumar uno">+</button></div></label>
+      <fieldset><legend>Bando</legend><div class="seg">
+        <label><input id="side-pj" type="radio" name="side" value="0" checked>Jugador</label>
+        <label><input id="side-en" type="radio" name="side" value="1">Enemigo</label></div></fieldset>
+    </div>
+    <div class="acts"><button id="cancel" class="ghost" type="button" hidden>Cancelar</button><button id="add">Añadir</button></div>
+  </form>
+  <section>
+    <div class="head"><h2 id="count"></h2><button id="clear" class="ghost" type="button">Vaciar lista</button></div>
+    <p class="note" id="note"></p>
+    <ul id="list"></ul>
+  </section>
+</div></main>
+
+<style>
+#fight{padding:0}
+#fight .in{display:grid}
+#now{color:var(--dark);background:var(--pj);padding:18px 16px 20px;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:4px 18px;align-items:center;transition:background .2s}
+#now.e{background:var(--en)}
+#now svg{width:100%;display:block}
+#now svg text{font:800 50px "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums;fill:var(--ink);text-anchor:middle}
+.roll svg{animation:spin .6s cubic-bezier(.2,.8,.3,1)}
+@keyframes spin{from{transform:rotate(-400deg) scale(.6)}}
+#clock{background:none;color:inherit;padding:0;text-align:left;font-size:clamp(60px,19vw,92px);line-height:1;font-weight:800;font-variant-numeric:lining-nums tabular-nums;letter-spacing:-.02em;min-height:0}
+#clock small{display:block;font-size:16px;font-weight:700;letter-spacing:0;margin-top:4px}
+#now h2{grid-column:1/-1;font-size:clamp(34px,10vw,52px);overflow-wrap:anywhere;margin-top:6px}
+#now p{grid-column:1/-1;margin:0;font-size:18px;font-weight:700}
+#turns{padding:8px 16px 24px}
+#order .out{opacity:.5}#order .out .who{text-decoration:line-through}
+#order .who{display:grid;align-content:center;font-weight:700}
+#order .cur{background:var(--panel);margin:0 -16px;padding:0 16px}
+#order .total{width:40px;text-align:right}
+#order .ko{min-height:44px;padding:0 12px;font-size:16px}
+#end{width:100%;margin-top:20px}
+@media(min-width:760px){#fight .in{grid-template-columns:minmax(0,6fr) minmax(0,5fr);max-width:none;min-height:100%}#now{align-content:center;padding:32px}#now{grid-template-columns:minmax(0,220px) minmax(0,1fr)}#clock{font-size:96px}#turns{padding:16px 32px}}
+</style>
+<main id="fight" hidden><div class="in">
+  <section id="now" aria-live="polite">
+    <svg viewBox="0 0 200 200" role="img" aria-label="Dado de veinte caras">
+      <g stroke="#22050f" stroke-width="3" stroke-linejoin="round">
+        <path fill="#a32c4b" d="M100 5 18 52 100 36z"/><path fill="#8a2140" d="M100 5 182 52 100 36z"/>
+        <path fill="#8a2140" d="M100 36 18 52 44 132z"/><path fill="#6d1731" d="M100 36 182 52 156 132z"/>
+        <path fill="#6d1731" d="M18 52 18 148 44 132z"/><path fill="#4b0e20" d="M182 52 182 148 156 132z"/>
+        <path fill="#4b0e20" d="M18 148 100 195 44 132z"/><path fill="#33081a" d="M182 148 100 195 156 132z"/>
+        <path fill="#5c1229" d="M44 132 156 132 100 195z"/><path fill="#7d1c39" d="M100 36 156 132 44 132z"/>
+      </g><text id="die" x="100" y="118"></text></svg>
+    <button id="clock" type="button"><span id="time">0:00</span><small id="hint">Tocar para pausar</small></button>
+    <h2 id="cur"></h2><p id="next"></p>
+  </section>
+  <section id="turns"><ul id="order"></ul><button id="end" class="ghost" type="button">Terminar combate</button></section>
+</div></main>
+
+<style>
+footer{padding-top:10px;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));background:var(--dark)}
+footer .in{display:flex;gap:10px}footer .main{flex:1}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));max-width:480px;margin:0 auto;background:var(--ink);color:var(--dark);border-radius:12px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;min-height:52px;font-weight:700}
+#toast span{flex:1}#toast button{min-height:44px;background:var(--bg);color:var(--ink)}
+</style>
+<div id="toast" role="status" hidden><span id="msg"></span><button id="undo" type="button">Deshacer</button></div>
+<footer><div class="in">
+  <button id="side" class="ghost" type="button"></button>
+  <button id="go" class="main" type="button"></button>
+</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const sign = n => n < 0 ? `−${-n}` : `+${n}`;
+const KEY = 'tira-iniciativa';
+let S, uid = Date.now(), editing = null, undo = null, toastT, lock = null;
+
+/* ---------- Estado ---------- */
+const sample = () => ({
+  list: [['Kaelen', 3, 0], ['Brunilda', 1, 0], ['Tobías Piesligeros', 5, 0], ['Goblin arquero', 2, 1], ['Ogro', -1, 1]]
+    .map(([n, m, e]) => ({ id: ++uid, n, m, e })),
+  order: null, cur: null, round: 1, start: 0, paused: null, view: 'prep', demo: true
+});
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+
+/* ---------- Reglas ---------- */
+const d20 = () => Math.floor(Math.random() * 20) + 1;
+const roll = c => ({ id: c.id, r: d20(), k: Math.random(), out: false });
+const who = id => S.list.find(c => c.id === id);
+const total = o => o.r + who(o.id).m;
+// Mayor total primero; en empate, mayor bono; si sigue igual, al azar.
+const sort = () => S.order.sort((a, b) => total(b) - total(a) || who(b.id).m - who(a.id).m || b.k - a.k);
+const restart = () => { S.start = Date.now(); S.paused = null; };
+const elapsed = () => S.paused ?? Date.now() - S.start;
+
+function startFight() {
+  S.order = S.list.map(roll); sort();
+  S.cur = S.order[0].id; S.round = 1; S.view = 'fight'; restart();
+  $('now').classList.remove('roll'); void $('now').offsetWidth; $('now').classList.add('roll');
+}
+function peek(dir) { // siguiente en pie y si se cambia de ronda
+  const n = S.order.length, i = S.order.findIndex(o => o.id === S.cur);
+  for (let s = 1; s <= n; s++) {
+    const j = i + dir * s, o = S.order[(j + n) % n];
+    if (!o.out) return { id: o.id, wrap: j < 0 || j >= n };
+  }
+  return null;
+}
+function move(dir) {
+  const t = peek(dir);
+  if (!t || (dir < 0 && t.wrap && S.round === 1)) return;
+  if (t.wrap) S.round += dir;
+  S.cur = t.id; restart();
+}
+function remove(id) {
+  if (S.order) {
+    if (S.cur === id) move(1);
+    S.order = S.order.filter(o => o.id !== id);
+    if (!S.order.length) endFight();
+  }
+  S.list = S.list.filter(c => c.id !== id);
+}
+function endFight() { S.order = null; S.cur = null; S.view = 'prep'; }
+
+/* ---------- Pintar ---------- */
+function draw() {
+  const f = S.view === 'fight' && S.order, n = S.list.length;
+  $('prep').hidden = !!f; $('fight').hidden = !f;
+  $('title').textContent = f ? `Ronda ${S.round}` : 'Tira iniciativa';
+  $('top').hidden = !f; $('top').textContent = 'Editar lista';
+  if (f) drawFight(); else {
+    $('count').textContent = n === 1 ? '1 combatiente' : `${n} combatientes`;
+    $('clear').hidden = !n;
+    $('note').textContent = !n ? 'Añade a los jugadores y enemigos del encuentro.'
+      : S.demo ? 'Grupo de ejemplo. Vacía la lista y mete a los tuyos.'
+      : S.order ? 'Si añades a alguien ahora, tira y entra en el combate en marcha.' : 'Toca un nombre para editarlo.';
+    $('list').innerHTML = S.list.map(c => `<li class="row ${c.e ? 'e' : ''}"><i class="dot"></i>
+      <button class="who" type="button" data-edit="${c.id}">${esc(c.n)}<small>${c.e ? 'Enemigo' : 'Jugador'}</small></button>
+      <b>${sign(c.m)}</b><button class="x" type="button" data-del="${c.id}" aria-label="Quitar a ${esc(c.n)}">×</button></li>`).join('');
+    $('go').textContent = S.order ? 'Volver al combate' : 'Tirar iniciativa';
+    $('go').disabled = !n;
+    $('side').hidden = !S.order; $('side').textContent = 'Tirar de nuevo'; $('side').disabled = false;
+  }
+  save(); awake(!!f);
+}
+function drawFight() {
+  const c = who(S.cur), nx = peek(1), pv = peek(-1);
+  $('now').classList.toggle('e', !!c.e);
+  $('die').textContent = total(S.order.find(o => o.id === S.cur));
+  $('cur').textContent = c.n;
+  $('next').textContent = nx && nx.id !== S.cur ? `Después: ${who(nx.id).n}` : 'No queda nadie más en pie';
+  $('order').innerHTML = S.order.map(o => {
+    const p = who(o.id);
+    return `<li class="row ${p.e ? 'e' : ''} ${o.out ? 'out' : ''} ${o.id === S.cur ? 'cur' : ''}"${o.id === S.cur ? ' aria-current="true"' : ''}>
+      <b class="total">${total(o)}</b><i class="dot"></i><div class="who">${esc(p.n)}<small>Dado ${o.r}, bono ${sign(p.m)}</small></div>
+      <button class="ko ghost" type="button" data-ko="${o.id}">${o.out ? 'Vuelve' : 'Cae'}</button></li>`;
+  }).join('');
+  $('go').textContent = 'Siguiente turno'; $('go').disabled = !nx;
+  $('side').hidden = false; $('side').textContent = 'Anterior';
+  $('side').disabled = !pv || (pv.wrap && S.round === 1);
+  tick();
+}
+function tick() {
+  if (!S || S.view !== 'fight') return;
+  const s = Math.max(0, Math.floor(elapsed() / 1000));
+  $('time').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('hint').textContent = S.paused === null ? 'Tocar para pausar' : 'En pausa, tocar para seguir';
+}
+function toast(msg, back) {
+  undo = back || null; $('msg').textContent = msg; $('undo').hidden = !back; $('toast').hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 5000);
+}
+const snap = () => { const s = JSON.stringify(S); return () => { S = JSON.parse(s); draw(); }; };
+async function awake(on) { // evita que el móvil se bloquee durante el combate
+  try {
+    if (on && !lock && !document.hidden) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => lock = null; }
+    else if (!on && lock) await lock.release();
+  } catch {}
+}
+
+/* ---------- Eventos ---------- */
+const readMod = () => Math.max(-99, Math.min(99, parseInt($('mod').value.replace('−', '-'), 10) || 0));
+function resetForm() {
+  editing = null; $('name').value = ''; $('mod').value = 0; $('add').textContent = 'Añadir'; $('cancel').hidden = true;
+}
+$('form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const n = $('name').value.trim(), m = readMod(), e = $('side-en').checked ? 1 : 0;
+  if (!n) { $('name').focus(); return toast('Falta el nombre'); }
+  if (editing && who(editing)) { Object.assign(who(editing), { n, m, e }); if (S.order) sort(); }
+  else {
+    const c = { id: ++uid, n, m, e }; S.list.push(c);
+    if (S.order) { const o = roll(c); S.order.push(o); sort(); toast(`${n} entra con ${total(o)}`); }
+  }
+  S.demo = false; resetForm(); draw(); $('name').focus();
+});
+$('cancel').addEventListener('click', resetForm);
+$('undo').addEventListener('click', () => { undo?.(); $('toast').hidden = true; });
+$('clear').addEventListener('click', () => { const b = snap(); S.list = []; S.demo = false; endFight(); resetForm(); draw(); toast('Lista vaciada', b); });
+$('end').addEventListener('click', () => { const b = snap(); endFight(); draw(); toast('Combate terminado', b); });
+$('top').addEventListener('click', () => { S.view = 'prep'; draw(); });
+$('clock').addEventListener('click', () => {
+  if (S.paused === null) S.paused = elapsed(); else { S.start = Date.now() - S.paused; S.paused = null; }
+  save(); tick();
+});
+$('go').addEventListener('click', () => {
+  if (S.view === 'fight') move(1); else if (S.order) S.view = 'fight'; else startFight();
+  draw(); if (S.view === 'fight') $('fight').scrollTop = 0;
+});
+$('side').addEventListener('click', () => {
+  if (S.view === 'fight') { move(-1); draw(); }
+  else { const b = snap(); startFight(); draw(); toast('Iniciativa tirada de nuevo', b); }
+});
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.step) $('mod').value = readMod() + +d.step;
+  else if (d.edit) {
+    const c = who(+d.edit); editing = c.id;
+    $('name').value = c.n; $('mod').value = c.m; $(c.e ? 'side-en' : 'side-pj').checked = true;
+    $('add').textContent = 'Guardar'; $('cancel').hidden = false; $('prep').scrollTop = 0; $('name').focus();
+  } else if (d.del) {
+    const b2 = snap(), n = who(+d.del).n; if (editing === +d.del) resetForm();
+    remove(+d.del); draw(); toast(`${n} fuera de la lista`, b2);
+  } else if (d.ko) {
+    const o = S.order.find(x => x.id === +d.ko); o.out = !o.out;
+    if (o.out && o.id === S.cur) move(1);
+    draw();
+  }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { tick(); awake(S.view === 'fight'); } });
+setInterval(tick, 250);
+
+/* ---------- Arranque ---------- */
+const boot = d => { S = d?.list ? d : load() || sample(); uid = Math.max(uid, ...S.list.map(c => c.id)); draw(); };
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => S);
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script>
+<script>if (!window.Capacitor && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

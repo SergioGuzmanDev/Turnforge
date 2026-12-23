@@ -1,0 +1,47 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'android/**', 'package*.json', 'capacitor.config.json', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      # Una línea: contraseña:keystore_en_base64
+      ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npx cap sync android
+      - name: Compilar sin firma definitiva (falta el secreto)
+        if: env.ANDROID_SIGNING == ''
+        run: |
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleDebug --no-daemon
+          echo "::warning::Falta el secreto ANDROID_SIGNING: compila, pero no se publica el APK."
+      - name: Compilar y firmar
+        if: env.ANDROID_SIGNING != ''
+        run: |
+          echo "${ANDROID_SIGNING#*:}" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.jks" KEYSTORE_PASSWORD="${ANDROID_SIGNING%%:*}"
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          chmod +x android/gradlew
+          (cd android && ./gradlew assembleRelease --no-daemon)
+          cp android/app/build/outputs/apk/release/app-release.apk turnforge.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify turnforge.apk
+      - name: Publicar en Releases
+        if: env.ANDROID_SIGNING != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.$VERSION_CODE" turnforge.apk --target "$GITHUB_SHA" --title "Tira iniciativa 1.0.$VERSION_CODE" --notes "Descarga turnforge.apk y ábrelo en el móvil."
