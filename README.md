@@ -2,7 +2,7 @@
 
 **Tira iniciativa**: orden de turnos y cronómetro para combates de rol de mesa. Mete jugadores y enemigos, tira 1d20 más el bono de cada uno y pasa turnos en orden, con un cronómetro que se reinicia en cada cambio.
 
-- **Web:** https://sergioguzmandev.github.io/turnforge/
+- **Web:** https://sergioguzmandev.github.io/Turnforge/
 - **Android:** [descargar el último APK](https://github.com/SergioGuzmanDev/turnforge/releases/latest/download/turnforge.apk)
 
 ## Cómo está hecho
